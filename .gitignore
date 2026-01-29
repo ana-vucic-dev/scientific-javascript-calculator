@@ -1,0 +1,40 @@
+# OS / system files
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+Thumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Editor backups
+*~
+*.swp
+*.swo
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Node / Logs
+node_modules/
+package-lock.json
+npm-debug.log*
+*.log
+logs/
+coverage/
+
+# JetBrains
+.idea/
+
+# Eclipse
+.project
+.classpath
+
+# Build artifacts
+dist/
+build/
+
+# Local environment files
+.env
+.env.*

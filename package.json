@@ -1,0 +1,20 @@
+{
+  "name": "scientific-javascript-calculator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "An accessible scientific calculator in vanilla JavaScript with a custom expression parser and a fully tested evaluation engine.",
+  "author": "Ana Vučić",
+  "license": "MIT",
+  "homepage": "https://ana-vucic-dev.github.io/scientific-javascript-calculator/",
+  "scripts": {
+    "test": "vitest",
+    "test:run": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.0.16",
+    "fast-check": "^4.5.0",
+    "jsdom": "^27.3.0",
+    "vitest": "^4.0.16"
+  }
+}

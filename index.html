@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description"
+    content="An accessible scientific calculator in vanilla JavaScript with a custom expression parser, input state machine, and fully tested evaluation engine.">
+  <meta name="darkreader-lock" content="true">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    (function () {
+      const storedTheme = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      if (storedTheme === 'dark' || (!storedTheme && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
+  <title>Scientific Calculator</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="assets/favicon/favicon-96x96.png" sizes="96x96">
+  <link rel="icon" type="image/svg+xml" href="assets/favicon/favicon.svg">
+  <link rel="shortcut icon" href="assets/favicon/favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/favicon/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="Calculator">
+  <link rel="manifest" href="assets/favicon/site.webmanifest">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Math&family=Noto+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet" crossorigin>
+
+  <!-- Bootstrap Icons -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" crossorigin>
+
+  <!-- Custom styles -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <nav>
+    <div id="keyboard-shortcuts">
+      <button
+        id="show-dialog-btn"
+        aria-haspopup="dialog"
+        aria-controls="keyboard-shortcuts-dialog"
+        aria-label="Open keyboard shortcuts"
+        aria-keyshortcuts="Control+/ Meta+/">
+        Keyboard Shortcuts
+        <span class="tooltip">Open Shortcuts List [Ctrl/Cmd + /]</span>
+      </button>
+
+      <dialog
+        id="keyboard-shortcuts-dialog"
+        aria-labelledby="modal-title">
+        <div id="shortcuts-header">
+          <h1 id="modal-title">Keyboard Shortcuts</h1>
+          <button
+            id="close-dialog-btn"
+            aria-label="Close keyboard shortcuts">Close</button>
+        </div>
+
+        <p id="note"><strong>Note: </strong><br>All actions are fully accessible via buttons and arrow-key navigation.</p>
+
+        <fieldset>
+          <legend>Navigation</legend>
+          <ul>
+            <li>Open this dialog &RightArrow; <span>Ctrl / Cmd + /</span></li>
+            <li>Close this dialog &RightArrow; <span>Esc</span> / <span>Close</span></li>
+            <li>Move focus &RightArrow; <span>Tab</span> / <span>Shift + Tab</span></li>
+            <li>Navigate buttons &RightArrow; <span>Arrow keys</span></li>
+          </ul>
+        </fieldset>
+
+        <fieldset>
+          <legend>Controls</legend>
+          <ul>
+            <li>Angle (Rad/Deg) &RightArrow; <span>Alt / Option + A</span></li>
+            <li>Inverse &RightArrow; <span>Alt / Option + I</span></li>
+            <li>Calculate &RightArrow; <span>Enter</span> / <span>=</span></li>
+            <li>Delete last &RightArrow; <span>Backspace</span></li>
+            <li>Clear all &RightArrow; <span>Esc</span></li>
+          </ul>
+        </fieldset>
+
+        <fieldset>
+          <legend>Default Mode</legend>
+          <ul>
+            <li>π &RightArrow; <span>Alt / Option + P</span></li>
+            <li>e &RightArrow; <span>Alt / Option + E</span></li>
+            <li>Modulo &RightArrow; <span>Alt / Option + M</span></li>
+            <li>Reciprocal &RightArrow; <span>Alt / Option + R</span></li>
+            <li>Squared &RightArrow; <span>Ctrl / Cmd + 2</span></li>
+            <li>Cubed &RightArrow; <span>Ctrl / Cmd + 3</span></li>
+            <li>Square root &RightArrow; <span>Ctrl / Cmd + R</span></li>
+            <li>Cube root &RightArrow; <span>Ctrl / Cmd + Q</span></li>
+            <li>Factorization &RightArrow; <span>Ctrl / Cmd + Alt / Option + F</span></li>
+            <li>Natural logarithm &RightArrow; <span>Alt / Option + N</span></li>
+            <li>Logarithm &RightArrow; <span>Alt / Option + L</span></li>
+            <li>Sine &RightArrow; <span>Alt / Option + S</span></li>
+            <li>Cosine &RightArrow; <span>Alt / Option + C</span></li>
+            <li>Tangent &RightArrow; <span>Alt / Option + T</span></li>
+          </ul>
+        </fieldset>
+
+        <fieldset>
+          <legend>Inverse Mode</legend>
+          <ul>
+            <li>Natural exponential &RightArrow; <span>Alt / Option + N</span></li>
+            <li>Exponential &RightArrow; <span>Alt / Option + L</span></li>
+            <li>Arcsine &RightArrow; <span>Alt / Option + S</span></li>
+            <li>Arccosine &RightArrow; <span>Alt / Option + C</span></li>
+            <li>Arctangent &RightArrow; <span>Alt / Option + T</span></li>
+          </ul>
+        </fieldset>
+      </dialog>
+    </div>
+
+    <div id="github-link-container">
+      <a
+        href="https://github.com/ana-vucic-dev/scientific-javascript-calculator"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="View project on GitHub">
+        <img
+          src="assets/images/github-mark-white.svg"
+          alt=""
+          class="github-logo">
+        <span
+          class="tooltip"
+          aria-hidden="true">
+          View Source on GitHub
+        </span>
+      </a>
+    </div>
+
+    <div id="theme-switch">
+      <input
+        type="checkbox"
+        id="theme-toggle"
+        role="switch"
+        aria-checked="false"
+        aria-label="Dark mode">
+      <label for="theme-toggle">
+        <i
+          class="bi bi-brightness-high-fill"
+          aria-hidden="true">
+          <span class="tooltip">Light Mode</span>
+        </i>
+        <i
+          class="bi bi-moon-stars-fill"
+          aria-hidden="true">
+          <span class="tooltip flipped">Dark Mode</span>
+        </i>
+      </label>
+    </div>
+  </nav>
+
+  <main id="calculator">
+    <div class="display-container">
+      <div id="angle-display" class="display"></div>
+      <div id="expression-display" class="display"></div>
+      <div id="result-display" class="display"></div>
+    </div>
+
+    <div
+      id="angle-mode-live"
+      class="visually-hidden"
+      aria-live="polite"
+      aria-atomic="true"></div>
+
+    <div
+      id="result-live"
+      class="visually-hidden"
+      aria-live="polite"></div>
+
+    <div
+      id="error-live"
+      class="visually-hidden"
+      aria-live="assertive"></div>
+
+    <div id="keypad-container">
+      <!-- Standard keypad -->
+      <div
+        class="keypad"
+        data-nav-zone="standard">
+        <button
+          id="clear"
+          class="calculator-btn"
+          aria-label="Clear all"
+          aria-keyshortcuts="Escape">
+          C
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Clear Display [Esc]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn parenthesis"
+          data-value="("
+          aria-label="Open parenthesis"
+          aria-keyshortcuts="(">
+          &lpar;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Start Group [&lpar;]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn parenthesis"
+          data-value=")"
+          aria-label="Close parenthesis"
+          aria-keyshortcuts=")">
+          &rpar;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            End Group [&rpar;]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="mod"
+          aria-label="Modulo (remainder)"
+          aria-keyshortcuts="Alt+M Option+M">
+          mod
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Modulo [Alt/Option + M]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn"
+          data-value="7">7</button>
+
+        <button
+          class="calculator-btn"
+          data-value="8">8</button>
+
+        <button
+          class="calculator-btn"
+          data-value="9">9</button>
+
+        <button
+          class="calculator-btn operator"
+          data-value="/"
+          aria-label="Divide"
+          aria-keyshortcuts="/">
+          &divide;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Divide [/]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn"
+          data-value="4">4</button>
+
+        <button
+          class="calculator-btn"
+          data-value="5">5</button>
+
+        <button
+          class="calculator-btn"
+          data-value="6">6</button>
+
+        <button
+          class="calculator-btn operator"
+          data-value="*"
+          aria-label="Multiply"
+          aria-keyshortcuts="*">
+          &times;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Multiply [*]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn"
+          data-value="1">1</button>
+
+        <button
+          class="calculator-btn"
+          data-value="2">2</button>
+
+        <button
+          class="calculator-btn"
+          data-value="3">3</button>
+
+        <button
+          class="calculator-btn operator"
+          data-value="-"
+          aria-label="Subtract"
+          aria-keyshortcuts="-">
+          &minus;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Subtract [-]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn operator"
+          data-value="%"
+          aria-label="Percent"
+          aria-keyshortcuts="%">
+          &percnt;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Percentage [%]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn"
+          data-value="0">0</button>
+
+        <button
+          class="calculator-btn"
+          data-value=".">.</button>
+
+        <button
+          class="calculator-btn operator"
+          data-value="+"
+          aria-label="Add"
+          aria-keyshortcuts="+">
+          &plus;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Add [+]
+          </span>
+        </button>
+      </div>
+      <!-- Scientific keypad -->
+      <div
+        class="keypad"
+        data-nav-zone="scientific">
+        <button
+          class="calculator-btn scientific"
+          data-value="²"
+          aria-label="Squared"
+          aria-keyshortcuts="Control+2 Meta+2">
+          x<sup>2</sup>
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Squared [Ctrl/Cmd + 2]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="³"
+          aria-label="Cubed"
+          aria-keyshortcuts="Control+3 Meta+3">
+          x<sup>3</sup>
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Cubed [Ctrl/Cmd + 3]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="^"
+          aria-label="Exponentiation"
+          aria-keyshortcuts="^">
+          x<sup>y</sup>
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Exponentiation [^ or **]
+          </span>
+        </button>
+
+        <button
+          id="backspace"
+          class="calculator-btn"
+          aria-label="Delete last character"
+          aria-keyshortcuts="Backspace">
+          <i
+            class="bi bi-backspace-fill"
+            aria-hidden="true">
+          </i>
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Delete [Backspace]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="√"
+          aria-label="Square root"
+          aria-keyshortcuts="Control+R Meta+R">
+          &radic;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Square Root [Ctrl/Cmd + R]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="∛"
+          aria-label="Cube root"
+          aria-keyshortcuts="Control+Q Meta+Q">
+          &#8731;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Cube Root [Ctrl/Cmd + Q]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="⁻¹"
+          aria-label="Reciprocal"
+          aria-keyshortcuts="Alt+R Option+R">
+          x<sup>&minus;1</sup>
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Reciprocal [Alt/Option + R]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="!"
+          aria-label="Factorial"
+          aria-keyshortcuts="!">
+          x&#33;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Factorial [!]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="e"
+          aria-label="Euler's number"
+          aria-keyshortcuts="Alt+E Option+E">
+          e
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Euler's Number [Alt/Option + E]
+          </span>
+        </button>
+
+        <button
+          id="ln"
+          class="calculator-btn scientific"
+          data-value="ln"
+          aria-label="Natural logarithm"
+          aria-keyshortcuts="Alt+N Option+N">
+          ln
+          <span
+            class="tooltip ln"
+            aria-hidden="true">
+            Natural Logarithm [Alt/Option + N]
+          </span>
+        </button>
+
+        <button
+          id="inverse-ln"
+          class="calculator-btn scientific hidden"
+          data-value="e^"
+          aria-label="Natural exponential"
+          aria-keyshortcuts="Alt+N Option+N">
+          e<sup>x</sup>
+          <span
+            class="tooltip ln"
+            aria-hidden="true">
+            Natural Exponential [Alt/Option + N]
+          </span>
+        </button>
+
+        <button
+          id="log"
+          class="calculator-btn scientific"
+          data-value="log"
+          aria-label="Logarithm"
+          aria-keyshortcuts="Alt+L Option+L">
+          log
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Logarithm [Alt/Option + L]
+          </span>
+        </button>
+
+        <button
+          id="inverse-log"
+          class="calculator-btn scientific hidden"
+          data-value="10^"
+          aria-label="Exponential"
+          aria-keyshortcuts="Alt+L Option+L">
+          10<sup>x</sup>
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Exponential [Alt/Option + L]
+          </span>
+        </button>
+
+        <button
+          id="factorization"
+          class="calculator-btn scientific"
+          data-value="f"
+          aria-label="Factorize"
+          aria-keyshortcuts="Control+Alt+F Meta+Option+F">
+          a&times;b
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Factorize [Ctrl/Cmd + Alt/Option + F]
+          </span>
+        </button>
+
+        <button
+          id="sine"
+          class="calculator-btn scientific"
+          data-value="sin"
+          aria-label="Sine"
+          aria-keyshortcuts="Alt+S Option+S">
+          sin
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Sine [Alt/Option + S]
+          </span>
+        </button>
+
+        <button
+          id="arcsine"
+          class="calculator-btn scientific hidden"
+          data-value="asin"
+          aria-label="Arcsine"
+          aria-keyshortcuts="Alt+S Option+S">
+          asin
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Arcsine [Alt/Option + S]
+          </span>
+        </button>
+
+        <button
+          id="cosine"
+          class="calculator-btn scientific"
+          data-value="cos"
+          aria-label="Cosine"
+          aria-keyshortcuts="Alt+C Option+C">
+          cos
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Cosine [Alt/Option + C]
+          </span>
+        </button>
+
+        <button
+          id="arccosine"
+          class="calculator-btn scientific hidden"
+          data-value="acos"
+          aria-label="Arccosine"
+          aria-keyshortcuts="Alt+C Option+C">
+          acos
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Arccosine [Alt/Option + C]
+          </span>
+        </button>
+
+        <button
+          id="tangent"
+          class="calculator-btn scientific"
+          data-value="tan"
+          aria-label="Tangent"
+          aria-keyshortcuts="Alt+T Option+T">
+          tan
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Tangent [Alt/Option + T]
+          </span>
+        </button>
+
+        <button
+          id="arctangent"
+          class="calculator-btn scientific hidden"
+          data-value="atan"
+          aria-label="Arctangent"
+          aria-keyshortcuts="Alt+T Option+T">
+          atan
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Arctangent [Alt/Option + T]
+          </span>
+        </button>
+
+        <button
+          id="inverse"
+          class="calculator-btn scientific"
+          aria-pressed="false"
+          aria-label="Toggle inverse functions"
+          aria-keyshortcuts="Alt+I Option+I">
+          Inv
+          <span
+            class="tooltip inverse"
+            aria-hidden="true">
+            Toggle Inverse Functions [Alt/Option + I]
+          </span>
+        </button>
+
+        <button
+          id="angle-mode-toggle"
+          class="calculator-btn scientific"
+          aria-label="Switch to radian angles"
+          aria-keyshortcuts="Alt+A Option+A">
+          <span id="angle-mode-label">Rad</span>
+          <span
+            id="angle-mode-tooltip"
+            class="tooltip angle"
+            aria-hidden="true">
+            Switch to Radian Angles [Alt/Option + A]
+          </span>
+        </button>
+
+        <button
+          class="calculator-btn scientific"
+          data-value="π"
+          aria-label="Pi number"
+          aria-keyshortcuts="Alt+P Option+P">
+          &pi;
+          <span
+            class="tooltip"
+            aria-hidden="true">
+            Pi [Alt/Option + P]
+          </span>
+        </button>
+
+        <button
+          id="equals"
+          class="calculator-btn"
+          aria-label="Equals"
+          aria-keyshortcuts="Enter =">
+          &equals;
+          <span
+            class="tooltip flipped"
+            aria-hidden="true">
+            Calculate Result [Enter or =]
+          </span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <small>Copyright &copy; <span id="current-year"></span> Ana Vučić</small>
+  </footer>
+
+  <script>
+    const releaseYear = 2026;
+    const currentYear = new Date().getFullYear();
+
+    document.getElementById('current-year').textContent =
+      currentYear === releaseYear
+        ? currentYear
+        : `${releaseYear}-${currentYear}`;
+  </script>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+
+</html>
