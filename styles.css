@@ -37,6 +37,10 @@ html {
   padding: 0;
 }
 
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* General styles */
 body {
   max-width: 100%;
